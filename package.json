@@ -1,0 +1,14 @@
+{
+  "name": "git-history-lite",
+  "version": "0.1.0",
+  "private": true,
+  "description": "원격 git 저장소 URL만으로 소스트리처럼 히스토리를 보는 경량 웹앱",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

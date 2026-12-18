@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Git History Lite</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="9" r="2.5"/><path d="M6 8.5v7M18 11.5c0 4-6 3-11 5" fill="none" stroke-width="1.8"/></svg>
+      <span>Git History Lite</span>
+    </div>
+    <form id="open-form" class="url-form">
+      <input id="url-input" type="text" spellcheck="false" autocomplete="off"
+        placeholder="https://github.com/owner/repo.git  또는  git@github.com:owner/repo.git" />
+      <button type="submit" class="primary">열기</button>
+    </form>
+    <div class="toolbar">
+      <button id="btn-fetch" title="원격에서 최신 내역 가져오기 (git fetch)" disabled>⟳ Fetch</button>
+      <button id="btn-branch" title="선택한 커밋에 브랜치 생성" disabled>＋ 브랜치</button>
+      <button id="btn-tag" title="선택한 커밋에 태그 생성" disabled>＋ 태그</button>
+      <button id="btn-console" title="명령어 콘솔 열기/닫기 (Ctrl+`)">❯_ 콘솔</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="side-item all active" data-ref="">
+        <span class="ico">☰</span> 모든 브랜치
+      </div>
+      <section>
+        <h3 data-toggle="branches">브랜치 <span class="count" id="branch-count"></span></h3>
+        <ul id="branch-list"></ul>
+      </section>
+      <section>
+        <h3 data-toggle="tags">태그 <span class="count" id="tag-count"></span></h3>
+        <ul id="tag-list"></ul>
+      </section>
+    </aside>
+
+    <section class="content">
+      <div class="history" id="history">
+        <div class="hist-head">
+          <div class="col-graph">그래프</div>
+          <div>설명</div>
+          <div>날짜</div>
+          <div>작성자</div>
+          <div>커밋</div>
+        </div>
+        <div class="hist-body" id="hist-body">
+          <div class="empty" id="empty">
+            <p>위에 저장소 주소를 넣고 <b>열기</b>를 누르세요.</p>
+            <p class="sub">소스 전체를 받지 않습니다. 커밋/트리 정보만 임시로 가져오고, 파일 내용은 diff를 볼 때만 가져옵니다.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="splitter" id="splitter" title="드래그해서 크기 조절"></div>
+
+      <div class="detail" id="detail">
+        <div class="files-pane">
+          <div class="commit-info" id="commit-info"><div class="muted pad">커밋을 선택하세요.</div></div>
+          <ul class="file-list" id="file-list"></ul>
+        </div>
+        <div class="diff-pane" id="diff-pane"><div class="muted pad">파일을 선택하면 변경 내용이 보입니다.</div></div>
+      </div>
+
+      <div class="console hidden" id="console">
+        <div class="console-out" id="console-out"></div>
+        <form class="console-in" id="console-form">
+          <span class="prompt">$ git</span>
+          <input id="console-input" type="text" spellcheck="false" autocomplete="off" placeholder="log --oneline -n 20   (help 입력 시 사용법)" />
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="statusbar">
+    <span id="status">준비</span>
+    <span id="repo-label" class="repo-label"></span>
+  </footer>
+
+  <div class="ctx-menu hidden" id="ctx-menu"></div>
+
+  <div class="modal-backdrop hidden" id="modal">
+    <form class="modal" id="modal-form">
+      <h4 id="modal-title"></h4>
+      <p id="modal-desc"></p>
+      <input id="modal-input" type="text" spellcheck="false" autocomplete="off" />
+      <div class="modal-actions">
+        <button type="button" id="modal-cancel">취소</button>
+        <button type="submit" class="primary" id="modal-ok">확인</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
