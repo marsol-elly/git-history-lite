@@ -21,6 +21,18 @@ Node 18+ 와 시스템 `git` (2.25+) 만 있으면 됩니다. 설치할 npm 의�
 
 `http://127.0.0.1:3000/?url=<저장소주소>` 처럼 링크로 바로 열 수도 있습니다.
 
+### GitHub Codespaces 에서 실행
+
+GitHub 저장소 페이지에서 **Code → Codespaces → Create codespace on main** 을 누릅니다.
+컨테이너가 준비되면 서버가 자동으로 시작되고(`npm start`), 3000번 포트가 브라우저로 열립니다.
+브라우저가 열리지 않으면 **Ports** 탭의 3000번 주소를 누르세요.
+
+- 2코어 머신이면 충분합니다. 무료 계정은 월 120 코어시간(2코어 기준 약 60시간)을 씁니다.
+- 다 쓰면 Codespace를 Stop 하세요. 안 쓰는 Codespace는 삭제해야 저장공간이 차감되지 않습니다.
+- 포트 공개 범위는 기본값인 **Private**(본인만 접속)으로 두세요. Public 으로 바꾸면 누구나 이 서버로 clone/push 를 실행할 수 있습니다.
+- Codespace 안에는 내 SSH 키가 없습니다. 비공개 저장소는 `https://user:TOKEN@host/repo.git` 형식으로 여세요.
+  GitHub 저장소라면 Codespace 의 기본 GitHub 인증이 적용될 수 있습니다.
+
 ## 소스를 받지 않는 방식
 
 git 프로토콜은 커밋 객체를 받지 않고는 히스토리를 줄 수 없습니다. 그래서 필요한 최소한만 받습니다.
