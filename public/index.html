@@ -9,7 +9,9 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="9" r="2.5"/><path d="M6 8.5v7M18 11.5c0 4-6 3-11 5" fill="none" stroke-width="1.8"/></svg>
+      <button type="button" class="icon-btn" id="btn-sidebar" title="왼쪽 사이드바 접기/펴기" aria-label="사이드바 접기/펴기">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="9" r="2.5"/><path d="M6 8.5v7M18 11.5c0 4-6 3-11 5" fill="none" stroke-width="1.8"/></svg>
+      </button>
       <span>Git History Lite</span>
     </div>
     <form id="open-form" class="url-form">
@@ -39,15 +41,16 @@
         <ul id="tag-list"></ul>
       </section>
     </aside>
+    <div class="vsplit" id="sidebar-split" title="드래그: 너비 조절 / 더블클릭: 기본값"></div>
 
     <section class="content">
       <div class="history" id="history">
         <div class="hist-head">
-          <div class="col-graph">그래프</div>
-          <div>설명</div>
-          <div>날짜</div>
-          <div>작성자</div>
-          <div>커밋</div>
+          <div class="hc"><span class="label">그래프</span><span class="col-resizer right" data-var="--graph-w" data-col="0"></span></div>
+          <div class="hc"><span class="label">설명</span></div>
+          <div class="hc"><span class="col-resizer left" data-var="--col-date" data-col="2"></span><span class="label">날짜</span></div>
+          <div class="hc"><span class="col-resizer left" data-var="--col-author" data-col="3"></span><span class="label">작성자</span></div>
+          <div class="hc"><span class="col-resizer left" data-var="--col-sha" data-col="4"></span><span class="label">커밋</span></div>
         </div>
         <div class="hist-body" id="hist-body">
           <div class="empty" id="empty">
@@ -57,17 +60,20 @@
         </div>
       </div>
 
-      <div class="splitter" id="splitter" title="드래그해서 크기 조절"></div>
+      <div class="splitter" id="splitter" title="드래그: 높이 조절 / 더블클릭: 기본값"></div>
 
       <div class="detail" id="detail">
         <div class="files-pane">
           <div class="commit-info" id="commit-info"><div class="muted pad">커밋을 선택하세요.</div></div>
+          <div class="hsplit" id="info-split" title="드래그: 높이 조절 / 더블클릭: 기본값"></div>
           <ul class="file-list" id="file-list"></ul>
         </div>
+        <div class="vsplit" id="files-split" title="드래그: 너비 조절 / 더블클릭: 기본값"></div>
         <div class="diff-pane" id="diff-pane"><div class="muted pad">파일을 선택하면 변경 내용이 보입니다.</div></div>
       </div>
 
       <div class="console hidden" id="console">
+        <div class="hsplit dark" id="console-split" title="드래그: 높이 조절 / 더블클릭: 기본값"></div>
         <div class="console-out" id="console-out"></div>
         <form class="console-in" id="console-form">
           <span class="prompt">$ git</span>

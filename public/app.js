@@ -25,6 +25,45 @@ const S = {
   fileToken: 0,
 };
 
+// ------------------------------------------------------------------ layout (패널 크기, 브라우저 localStorage 에만 저장)
+
+const LAYOUT_KEY = 'git-history-lite:layout';
+const layout = (() => {
+  try {
+    const v = JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}');
+    return v && typeof v === 'object' ? v : {};
+  } catch {
+    return {};
+  }
+})();
+
+let layoutSaveTimer;
+function saveLayout() {
+  clearTimeout(layoutSaveTimer);
+  layoutSaveTimer = setTimeout(() => {
+    try {
+      localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout));
+    } catch {
+      /* 저장 불가 환경이면 무시 */
+    }
+  }, 150);
+}
+function setLayoutVar(name, px) {
+  layout[name] = px;
+  document.documentElement.style.setProperty(name, `${px}px`);
+  saveLayout();
+}
+function resetLayoutVar(name) {
+  delete layout[name];
+  document.documentElement.style.removeProperty(name);
+  saveLayout();
+}
+
+for (const [k, v] of Object.entries(layout)) {
+  if (k.startsWith('--') && Number.isFinite(v)) document.documentElement.style.setProperty(k, `${v}px`);
+}
+if (layout.sidebarCollapsed) document.body.classList.add('sidebar-collapsed');
+
 // ------------------------------------------------------------------ helpers
 
 const esc = (s) =>
@@ -302,6 +341,12 @@ function appendCommits(commits) {
   }
   body.append(frag);
   if (S.hasMore) body.insertAdjacentHTML('beforeend', '<div class="load-more">스크롤하면 더 불러옵니다…</div>');
+  applyAutoGraphWidth();
+}
+
+// 사용자가 그래프 열 너비를 직접 조절하지 않았을 때만 그래프 폭에 맞춰 자동 조절
+function applyAutoGraphWidth() {
+  if ('--graph-w' in layout) return;
   document.documentElement.style.setProperty('--graph-w', `${Math.min(S.graphW, MAX_GRAPH_W)}px`);
 }
 
@@ -775,30 +820,118 @@ document.addEventListener('keydown', (e) => {
 window.addEventListener('blur', hideMenu);
 window.addEventListener('resize', hideMenu);
 
-// 상하 분할 크기 조절
-(() => {
-  const splitter = $('#splitter');
-  let dragging = false;
-  splitter.addEventListener('mousedown', (e) => {
-    dragging = true;
-    splitter.classList.add('dragging');
-    document.body.style.userSelect = 'none';
+// ------------------------------------------------------------------ resizable layout
+
+/**
+ * 드래그 핸들 하나를 CSS 변수 하나에 연결한다.
+ * - get(): 드래그 시작 시 현재 크기(px)
+ * - limits(): 드래그 시작 시 [최소, 최대]
+ * - invert: 핸들이 대상 영역의 왼쪽/위에 있어 마우스와 반대로 커지는 경우
+ * 더블클릭하면 기본값으로 되돌린다.
+ */
+function resizable(handle, { varName, axis, get, limits, invert = false, onReset }) {
+  handle.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
     e.preventDefault();
+    e.stopPropagation();
+    handle.setPointerCapture(e.pointerId);
+    const pos = (ev) => (axis === 'x' ? ev.clientX : ev.clientY);
+    const start = pos(e);
+    const startVal = get();
+    const [min, max] = limits(startVal);
+    const bodyClass = axis === 'x' ? 'resizing-x' : 'resizing-y';
+    document.body.classList.add(bodyClass);
+    handle.classList.add('dragging');
+    const move = (ev) => {
+      const d = pos(ev) - start;
+      const v = startVal + (invert ? -d : d);
+      setLayoutVar(varName, Math.round(Math.max(min, Math.min(Math.max(min, max), v))));
+    };
+    const end = () => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', end);
+      handle.removeEventListener('pointercancel', end);
+      document.body.classList.remove(bodyClass);
+      handle.classList.remove('dragging');
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', end);
+    handle.addEventListener('pointercancel', end);
   });
-  window.addEventListener('mousemove', (e) => {
-    if (!dragging) return;
-    const detail = $('#detail').getBoundingClientRect();
-    const content = document.querySelector('.content').getBoundingClientRect();
-    const h = Math.max(80, Math.min(content.height - 140, detail.bottom - e.clientY - 3));
-    document.documentElement.style.setProperty('--detail-h', `${h}px`);
+  handle.addEventListener('dblclick', (e) => {
+    e.stopPropagation();
+    resetLayoutVar(varName);
+    onReset?.();
   });
-  window.addEventListener('mouseup', () => {
-    if (!dragging) return;
-    dragging = false;
-    splitter.classList.remove('dragging');
-    document.body.style.userSelect = '';
+}
+
+const rect = (sel) => (typeof sel === 'string' ? $(sel) : sel).getBoundingClientRect();
+const consoleHeight = () => ($('#console').classList.contains('hidden') ? 0 : rect('#console').height);
+
+// 왼쪽 사이드바 너비
+resizable($('#sidebar-split'), {
+  varName: '--sidebar-w',
+  axis: 'x',
+  get: () => rect('#sidebar').width,
+  limits: () => [140, Math.min(600, window.innerWidth - 400)],
+});
+
+// 히스토리 열 너비: 그래프는 오른쪽 경계, 날짜/작성자/커밋은 왼쪽 경계를 잡는다 (설명 열이 남는 폭을 차지)
+const headCells = () => document.querySelectorAll('#history .hist-head > .hc');
+document.querySelectorAll('#history .col-resizer').forEach((handle) => {
+  const col = Number(handle.dataset.col);
+  const isGraph = col === 0;
+  resizable(handle, {
+    varName: handle.dataset.var,
+    axis: 'x',
+    invert: !isGraph,
+    get: () => headCells()[col].getBoundingClientRect().width,
+    // 설명 열이 최소 120px 은 남도록
+    limits: (cur) => [isGraph ? 16 : 40, cur + headCells()[1].getBoundingClientRect().width - 120],
+    onReset: isGraph ? applyAutoGraphWidth : undefined,
   });
-})();
+});
+
+// 히스토리 목록 ↔ 상세 영역 높이
+resizable($('#splitter'), {
+  varName: '--detail-h',
+  axis: 'y',
+  invert: true,
+  get: () => rect('#detail').height,
+  limits: () => [80, rect('.content').height - consoleHeight() - 120],
+});
+
+// 상세: 파일 목록 영역 ↔ diff 영역 너비
+resizable($('#files-split'), {
+  varName: '--files-w',
+  axis: 'x',
+  get: () => rect('.files-pane').width,
+  limits: () => [160, rect('#detail').width - 200],
+});
+
+// 상세: 커밋 정보 ↔ 변경 파일 목록 높이
+resizable($('#info-split'), {
+  varName: '--info-h',
+  axis: 'y',
+  get: () => rect('#commit-info').height,
+  limits: () => [30, rect('.files-pane').height - 50],
+});
+
+// 콘솔 높이
+resizable($('#console-split'), {
+  varName: '--console-h',
+  axis: 'y',
+  invert: true,
+  get: () => rect('#console').height,
+  limits: () => [80, rect('.content').height - 200],
+});
+
+// 사이드바 접기/펴기 (왼쪽 상단 아이콘)
+$('#btn-sidebar').addEventListener('click', () => {
+  const collapsed = document.body.classList.toggle('sidebar-collapsed');
+  layout.sidebarCollapsed = collapsed;
+  saveLayout();
+});
 
 // ?url=... 로 열기
 const initial = new URLSearchParams(location.search).get('url');
